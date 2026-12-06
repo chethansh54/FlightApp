@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyLight — Simple Flight Booking</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-light text-dark">
+  <nav class="navbar navbar-light bg-white border-bottom sticky-top">
+    <div class="container py-1">
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="index.html">
+        <span class="brand-dot"></span>
+        SkyLight Air
+      </a>
+      <span class="text-muted small">Demo Booking &amp; Pass Generator</span>
+    </div>
+  </nav>
+
+  <main class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-xl-7">
+        <div class="mb-4">
+          <h1 class="h3 fw-bold mb-1">Where are you flying next?</h1>
+          <p class="text-secondary mb-0">
+            Enter your route, dates, and passenger details to generate an instant boarding pass.
+          </p>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body p-4 p-md-5">
+            <form id="bookingForm">
+              <!-- Trip Type -->
+              <div class="mb-4">
+                <div class="btn-group" role="group" aria-label="Trip type">
+                  <input
+                    type="radio"
+                    class="btn-check"
+                    name="tripType"
+                    id="oneWay"
+                    value="One Way"
+                    checked
+                  />
+                  <label class="btn btn-outline-primary btn-sm px-3" for="oneWay">One Way</label>
+
+                  <input
+                    type="radio"
+                    class="btn-check"
+                    name="tripType"
+                    id="roundTrip"
+                    value="Round Trip"
+                  />
+                  <label class="btn btn-outline-primary btn-sm px-3" for="roundTrip">Round Trip</label>
+                </div>
+              </div>
+
+              <!-- From / To -->
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label for="fromCity" class="form-label small fw-medium text-secondary">From</label>
+                  <select class="form-select form-select-lg" id="fromCity" required>
+                    <option value="BLR — Bengaluru" selected>BLR — Bengaluru</option>
+                    <option value="DEL — New Delhi">DEL — New Delhi</option>
+                    <option value="BOM — Mumbai">BOM — Mumbai</option>
+                    <option value="HYD — Hyderabad">HYD — Hyderabad</option>
+                    <option value="MAA — Chennai">MAA — Chennai</option>
+                    <option value="GOI — Goa">GOI — Goa</option>
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="toCity" class="form-label small fw-medium text-secondary">To</label>
+                  <select class="form-select form-select-lg" id="toCity" required>
+                    <option value="DEL — New Delhi" selected>DEL — New Delhi</option>
+                    <option value="BLR — Bengaluru">BLR — Bengaluru</option>
+                    <option value="BOM — Mumbai">BOM — Mumbai</option>
+                    <option value="HYD — Hyderabad">HYD — Hyderabad</option>
+                    <option value="MAA — Chennai">MAA — Chennai</option>
+                    <option value="GOI — Goa">GOI — Goa</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Dates -->
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label for="departDate" class="form-label small fw-medium text-secondary">Departure Date</label>
+                  <input type="date" class="form-control" id="departDate" required />
+                </div>
+
+                <div class="col-md-6" id="returnDateGroup">
+                  <label for="returnDate" class="form-label small fw-medium text-secondary">Return Date</label>
+                  <input type="date" class="form-control" id="returnDate" disabled />
+                </div>
+              </div>
+
+              <!-- Passengers & Cabin -->
+              <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                  <label for="passengers" class="form-label small fw-medium text-secondary">Passengers</label>
+                  <select class="form-select" id="passengers">
+                    <option value="1" selected>1 Passenger</option>
+                    <option value="2">2 Passengers</option>
+                    <option value="3">3 Passengers</option>
+                    <option value="4">4 Passengers</option>
+                  </select>
+                </div>
+
+                <div class="col-sm-6">
+                  <label for="cabinClass" class="form-label small fw-medium text-secondary">Cabin Class</label>
+                  <select class="form-select" id="cabinClass">
+                    <option value="Economy" selected>Economy</option>
+                    <option value="Premium Economy">Premium Economy</option>
+                    <option value="Business">Business</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Passenger Name -->
+              <div class="mb-4">
+                <label for="passengerName" class="form-label small fw-medium text-secondary">Lead Passenger Name</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="passengerName"
+                  placeholder="e.g. Ananya Sharma"
+                  value="Ananya Sharma"
+                  required
+                />
+              </div>
+
+              <div id="routeError" class="alert alert-danger py-2 small d-none" role="alert">
+                Origin and destination cannot be the same city.
+              </div>
+
+              <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg fw-medium rounded-3">
+                  Book Flight &amp; Open Boarding Pass
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("bookingForm");
+    const oneWayRadio = document.getElementById("oneWay");
+    const roundTripRadio = document.getElementById("roundTrip");
+    const departInput = document.getElementById("departDate");
+    const returnInput = document.getElementById("returnDate");
+    const fromSelect = document.getElementById("fromCity");
+    const toSelect = document.getElementById("toCity");
+    const routeError = document.getElementById("routeError");
+
+    // Default departure date: tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const isoTomorrow = tomorrow.toISOString().split("T")[0];
+    departInput.value = isoTomorrow;
+    departInput.min = new Date().toISOString().split("T")[0];
+
+    const nextWeek = new Date();
+    nextWeek.setDate(nextWeek.getDate() + 8);
+    returnInput.value = nextWeek.toISOString().split("T")[0];
+    returnInput.min = isoTomorrow;
+
+    function syncTripType() {
+      const isRoundTrip = roundTripRadio.checked;
+      returnInput.disabled = !isRoundTrip;
+      returnInput.required = isRoundTrip;
+      if (isRoundTrip && returnInput.value < departInput.value) {
+        returnInput.value = departInput.value;
+      }
+    }
+
+    oneWayRadio.addEventListener("change", syncTripType);
+    roundTripRadio.addEventListener("change", syncTripType);
+
+    departInput.addEventListener("change", () => {
+      returnInput.min = departInput.value;
+      if (returnInput.value < departInput.value) {
+        returnInput.value = departInput.value;
+      }
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      if (fromSelect.value === toSelect.value) {
+        routeError.classList.remove("d-none");
+        return;
+      }
+      routeError.classList.add("d-none");
+
+      const params = new URLSearchParams({
+        tripType: roundTripRadio.checked ? "Round Trip" : "One Way",
+        from: fromSelect.value,
+        to: toSelect.value,
+        departDate: departInput.value,
+        returnDate: roundTripRadio.checked ? returnInput.value : "",
+        passengers: document.getElementById("passengers").value,
+        cabinClass: document.getElementById("cabinClass").value,
+        passengerName: document.getElementById("passengerName").value.trim() || "Guest Traveler"
+      });
+
+      window.open(`boarding-pass.html?${params.toString()}`, "_blank", "noopener,noreferrer");
+    });
+  </script>
+</body>
+</html>
