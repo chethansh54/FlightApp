@@ -76,13 +76,13 @@
 
             <!-- Passenger & Gate Details -->
             <div class="row g-4 pt-4">
-              <div class="col-6 col-md-4">
-                <div class="text-muted small text-uppercase">Passenger</div>
-                <div class="fw-semibold fs-6" id="passName">Ananya Sharma</div>
+              <div class="col-12 col-md-8">
+                <div class="text-muted small text-uppercase mb-1">Passengers</div>
+                <div id="passNameList" class="fw-semibold fs-6">Ananya Sharma</div>
               </div>
 
               <div class="col-6 col-md-4">
-                <div class="text-muted small text-uppercase">Passengers</div>
+                <div class="text-muted small text-uppercase">Total Travelers</div>
                 <div class="fw-semibold fs-6" id="passCount">1 Traveler</div>
               </div>
 
@@ -97,7 +97,7 @@
               </div>
 
               <div class="col-6 col-md-4">
-                <div class="text-muted small text-uppercase">Seat</div>
+                <div class="text-muted small text-uppercase">Seats</div>
                 <div class="fw-semibold fs-6" id="seatCode">12A</div>
               </div>
 
@@ -128,9 +128,30 @@
     const toRaw = q.get("to") || "DEL — New Delhi";
     const departDate = q.get("departDate") || "";
     const returnDate = q.get("returnDate") || "";
-    const passengers = Number(q.get("passengers") || 1);
     const cabinClass = q.get("cabinClass") || "Economy";
-    const passengerName = q.get("passengerName") || "Guest Traveler";
+    const fallbackName = q.get("passengerName") || "Guest Traveler";
+
+    let parsedNames = [];
+    const rawNames = q.get("passengerNames");
+    if (rawNames) {
+      try {
+        const candidate = JSON.parse(rawNames);
+        if (Array.isArray(candidate) && candidate.length > 0) {
+          parsedNames = candidate.map((n, i) => String(n || "").trim() || `Passenger ${i + 1}`);
+        }
+      } catch (_) {
+        // Fallback below
+      }
+    }
+
+    const requestedCount = Math.max(1, Number(q.get("passengers") || parsedNames.length || 1));
+    if (parsedNames.length === 0) {
+      parsedNames = [fallbackName];
+    }
+    while (parsedNames.length < requestedCount) {
+      parsedNames.push(`Passenger ${parsedNames.length + 1}`);
+    }
+    const passengerList = parsedNames.slice(0, requestedCount);
 
     const [fromCode, ...fromRest] = fromRaw.split("—");
     const [toCode, ...toRest] = toRaw.split("—");
@@ -155,10 +176,19 @@
       return out;
     }
 
+    const baseRow = 4 + Math.floor(Math.random() * 22);
+    const seatLetters = ["A", "B", "C", "D", "E", "F"];
+    const startLetterIdx = Math.floor(Math.random() * seatLetters.length);
+    const assignedSeats = passengerList.map((_, idx) => {
+      const letterIdx = (startLetterIdx + idx) % seatLetters.length;
+      const rowOffset = Math.floor((startLetterIdx + idx) / seatLetters.length);
+      return `${baseRow + rowOffset}${seatLetters[letterIdx]}`;
+    });
+
     document.getElementById("pnrCode").textContent = randomCode("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6);
     document.getElementById("flightNumber").textContent = "SL-" + (100 + Math.floor(Math.random() * 800));
     document.getElementById("gateCode").textContent = "G" + (1 + Math.floor(Math.random() * 24));
-    document.getElementById("seatCode").textContent = (4 + Math.floor(Math.random() * 24)) + randomCode("ABCDEF", 1);
+    document.getElementById("seatCode").textContent = assignedSeats.join(", ");
 
     document.getElementById("tripBadge").textContent = `${tripType} • ${cabinClass}`;
     document.getElementById("fromCode").textContent = fromCode.trim();
@@ -167,9 +197,19 @@
     document.getElementById("toName").textContent = toRest.join("—").trim() || toRaw;
 
     document.getElementById("departFormatted").textContent = formatDate(departDate);
-    document.getElementById("passName").textContent = passengerName;
+
+    const passNameListEl = document.getElementById("passNameList");
+    passNameListEl.innerHTML = "";
+    passengerList.forEach((name, idx) => {
+      const line = document.createElement("div");
+      line.textContent = passengerList.length > 1
+        ? `${idx + 1}. ${name} (${assignedSeats[idx]})`
+        : name;
+      passNameListEl.appendChild(line);
+    });
+
     document.getElementById("passCount").textContent =
-      passengers === 1 ? "1 Traveler" : `${passengers} Travelers`;
+      passengerList.length === 1 ? "1 Traveler" : `${passengerList.length} Travelers`;
 
     const returnFormattedEl = document.getElementById("returnFormatted");
     if (tripType === "Round Trip" && returnDate) {

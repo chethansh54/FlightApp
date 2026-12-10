@@ -120,18 +120,8 @@
                 </div>
               </div>
 
-              <!-- Passenger Name -->
-              <div class="mb-4">
-                <label for="passengerName" class="form-label small fw-medium text-secondary">Lead Passenger Name</label>
-                <input
-                  type="text"
-                  class="form-control"
-                  id="passengerName"
-                  placeholder="e.g. Ananya Sharma"
-                  value="Ananya Sharma"
-                  required
-                />
-              </div>
+              <!-- Dynamic Passenger Names -->
+              <div id="passengerFieldsContainer" class="mb-4"></div>
 
               <div id="routeError" class="alert alert-danger py-2 small d-none" role="alert">
                 Origin and destination cannot be the same city.
@@ -157,6 +147,8 @@
     const returnInput = document.getElementById("returnDate");
     const fromSelect = document.getElementById("fromCity");
     const toSelect = document.getElementById("toCity");
+    const passengersSelect = document.getElementById("passengers");
+    const passengerFieldsContainer = document.getElementById("passengerFieldsContainer");
     const routeError = document.getElementById("routeError");
 
     // Default departure date: tomorrow
@@ -170,6 +162,49 @@
     nextWeek.setDate(nextWeek.getDate() + 8);
     returnInput.value = nextWeek.toISOString().split("T")[0];
     returnInput.min = isoTomorrow;
+
+    function getPassengerInputs() {
+      return Array.from(passengerFieldsContainer.querySelectorAll(".passenger-name-input"));
+    }
+
+    function renderPassengerInputs() {
+      const count = Math.max(1, Number(passengersSelect.value) || 1);
+      const existingValues = getPassengerInputs().map((input) => input.value);
+
+      passengerFieldsContainer.innerHTML = "";
+
+      for (let i = 0; i < count; i++) {
+        const inputId = `passengerName${i + 1}`;
+        const labelText = i === 0 ? "Lead Passenger Name" : `Passenger ${i + 1} Name`;
+        const placeholderText = i === 0 ? "e.g. Ananya Sharma" : `e.g. Traveler ${i + 1} Full Name`;
+        const defaultValue = existingValues[i] !== undefined
+          ? existingValues[i]
+          : (i === 0 ? "Ananya Sharma" : "");
+
+        const wrapper = document.createElement("div");
+        wrapper.className = i < count - 1 ? "mb-3" : "";
+
+        const label = document.createElement("label");
+        label.setAttribute("for", inputId);
+        label.className = "form-label small fw-medium text-secondary";
+        label.textContent = labelText;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "form-control passenger-name-input";
+        input.id = inputId;
+        input.placeholder = placeholderText;
+        input.value = defaultValue;
+        input.required = true;
+
+        wrapper.appendChild(label);
+        wrapper.appendChild(input);
+        passengerFieldsContainer.appendChild(wrapper);
+      }
+    }
+
+    passengersSelect.addEventListener("change", renderPassengerInputs);
+    renderPassengerInputs();
 
     function syncTripType() {
       const isRoundTrip = roundTripRadio.checked;
@@ -199,15 +234,21 @@
       }
       routeError.classList.add("d-none");
 
+      const passengerNames = getPassengerInputs().map((input, idx) => {
+        const trimmed = input.value.trim();
+        return trimmed || (idx === 0 ? "Guest Traveler" : `Passenger ${idx + 1}`);
+      });
+
       const params = new URLSearchParams({
         tripType: roundTripRadio.checked ? "Round Trip" : "One Way",
         from: fromSelect.value,
         to: toSelect.value,
         departDate: departInput.value,
         returnDate: roundTripRadio.checked ? returnInput.value : "",
-        passengers: document.getElementById("passengers").value,
+        passengers: String(passengerNames.length),
         cabinClass: document.getElementById("cabinClass").value,
-        passengerName: document.getElementById("passengerName").value.trim() || "Guest Traveler"
+        passengerName: passengerNames[0],
+        passengerNames: JSON.stringify(passengerNames)
       });
 
       window.open(`boarding-pass.html?${params.toString()}`, "_blank", "noopener,noreferrer");
